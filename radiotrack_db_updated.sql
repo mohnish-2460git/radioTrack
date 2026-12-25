@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 20, 2026 at 10:31 AM
--- Server version: 10.4.32-MariaDB
--- PHP Version: 8.2.12
+-- Generation Time: Dec 25, 2026 at 05:25 AM
+-- Server version: 10.4.28-MariaDB
+-- PHP Version: 8.2.4
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -27,7 +27,6 @@ SET time_zone = "+00:00";
 -- Table structure for table `guests`
 --
 
-DROP TABLE IF EXISTS `guests`;
 CREATE TABLE `guests` (
   `guest_id` int(11) NOT NULL,
   `guest_name` varchar(100) NOT NULL,
@@ -40,13 +39,20 @@ CREATE TABLE `guests` (
   `notes` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `guests`
+--
+
+INSERT INTO `guests` (`guest_id`, `guest_name`, `category`, `achievement`, `contact_person`, `contact_phone`, `contact_email`, `photo`, `notes`) VALUES
+(1, 'Nani', 'celebrity', 'Upcoming Movie', 'Abdul Malik', '01134526789', 'abdulmalik22@gmail.com', 'd1b4405865b8b90db8babf9737ef5d63.jpg', 'Need to use English'),
+(2, 'AK', 'celebrity', 'MotoGP', 'Malik', '01134526789', 'malik@gmail.com', 'f85b6590d8fec06d341d5c0e7ad9c10a.png', '');
+
 -- --------------------------------------------------------
 
 --
 -- Table structure for table `guest_availability`
 --
 
-DROP TABLE IF EXISTS `guest_availability`;
 CREATE TABLE `guest_availability` (
   `guest_avail_id` int(11) NOT NULL,
   `guest_id` int(11) NOT NULL,
@@ -55,13 +61,20 @@ CREATE TABLE `guest_availability` (
   `end_time` time NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `guest_availability`
+--
+
+INSERT INTO `guest_availability` (`guest_avail_id`, `guest_id`, `available_date`, `start_time`, `end_time`) VALUES
+(1, 1, '2026-12-25', '12:00:00', '13:30:00'),
+(2, 2, '2026-12-28', '20:10:00', '22:10:00');
+
 -- --------------------------------------------------------
 
 --
 -- Table structure for table `interview_sessions`
 --
 
-DROP TABLE IF EXISTS `interview_sessions`;
 CREATE TABLE `interview_sessions` (
   `session_id` int(11) NOT NULL,
   `guest_id` int(11) NOT NULL,
@@ -76,13 +89,20 @@ CREATE TABLE `interview_sessions` (
   `created_at` datetime DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `interview_sessions`
+--
+
+INSERT INTO `interview_sessions` (`session_id`, `guest_id`, `rj_id`, `technician_id`, `session_date`, `start_time`, `end_time`, `status`, `original_rj_id`, `created_by`, `created_at`) VALUES
+(1, 1, 2, 3, '2026-12-25', '12:30:00', '13:30:00', 'scheduled', 1, 1, '2026-12-24 11:58:09'),
+(2, 2, 2, 3, '2026-12-28', '20:10:00', '22:10:00', 'scheduled', NULL, 1, '2026-12-25 01:36:12');
+
 -- --------------------------------------------------------
 
 --
 -- Table structure for table `leave_requests`
 --
 
-DROP TABLE IF EXISTS `leave_requests`;
 CREATE TABLE `leave_requests` (
   `leave_id` int(11) NOT NULL,
   `staff_id` int(11) NOT NULL,
@@ -97,13 +117,19 @@ CREATE TABLE `leave_requests` (
   `reviewed_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `leave_requests`
+--
+
+INSERT INTO `leave_requests` (`leave_id`, `staff_id`, `session_id`, `leave_type`, `reason`, `mc_file`, `status`, `replacement_staff_id`, `reviewed_by`, `submitted_at`, `reviewed_at`) VALUES
+(1, 1, 1, 'medical', '', 'c1a001565cec52823772f24a7792f67c.jpg', 'approved', 2, 1, '2026-12-24 14:49:13', '2026-12-24 14:59:54');
+
 -- --------------------------------------------------------
 
 --
 -- Table structure for table `prep_tasks`
 --
 
-DROP TABLE IF EXISTS `prep_tasks`;
 CREATE TABLE `prep_tasks` (
   `task_id` int(11) NOT NULL,
   `session_id` int(11) NOT NULL,
@@ -111,8 +137,22 @@ CREATE TABLE `prep_tasks` (
   `task_notes` text DEFAULT NULL,
   `due_date` date DEFAULT NULL,
   `status` enum('pending','in_progress','submitted','approved') DEFAULT 'pending',
-  `reviewed_by` int(11) DEFAULT NULL
+  `reviewed_by` int(11) DEFAULT NULL,
+  `review_comment` text DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `prep_tasks`
+--
+
+INSERT INTO `prep_tasks` (`task_id`, `session_id`, `task_title`, `task_notes`, `due_date`, `status`, `reviewed_by`, `review_comment`) VALUES
+(1, 1, 'Research the guest', 'Nani is the well-known celebrity in Indian Cinema.', '2026-12-24', 'approved', 1, 'Nice, search more on it'),
+(2, 1, 'Draft interview questions', 'What\'s your secret of the success ?', '2026-12-24', 'submitted', NULL, NULL),
+(3, 1, 'Submit questions for producer review', '', '2026-12-24', 'pending', NULL, NULL),
+(4, 1, 'Research about his notable work', '', '2026-12-24', 'pending', NULL, NULL),
+(5, 2, 'Research the guest', '', '2026-12-25', 'pending', NULL, NULL),
+(6, 2, 'Draft interview questions', '', '2026-12-26', 'pending', NULL, NULL),
+(7, 2, 'Submit questions for producer review', '', '2026-12-27', 'pending', NULL, NULL);
 
 -- --------------------------------------------------------
 
@@ -120,7 +160,6 @@ CREATE TABLE `prep_tasks` (
 -- Table structure for table `rj_availability`
 --
 
-DROP TABLE IF EXISTS `rj_availability`;
 CREATE TABLE `rj_availability` (
   `availability_id` int(11) NOT NULL,
   `staff_id` int(11) NOT NULL,
@@ -130,13 +169,20 @@ CREATE TABLE `rj_availability` (
   `status` enum('available','unavailable') DEFAULT 'available'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `rj_availability`
+--
+
+INSERT INTO `rj_availability` (`availability_id`, `staff_id`, `available_date`, `start_time`, `end_time`, `status`) VALUES
+(2, 2, '2026-12-25', '12:00:00', '15:00:00', 'available'),
+(3, 2, '2026-12-28', '20:10:00', '22:10:00', 'available');
+
 -- --------------------------------------------------------
 
 --
 -- Table structure for table `rotation_list`
 --
 
-DROP TABLE IF EXISTS `rotation_list`;
 CREATE TABLE `rotation_list` (
   `rotation_id` int(11) NOT NULL,
   `staff_id` int(11) NOT NULL,
@@ -145,13 +191,20 @@ CREATE TABLE `rotation_list` (
   `is_active` tinyint(1) DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `rotation_list`
+--
+
+INSERT INTO `rotation_list` (`rotation_id`, `staff_id`, `rotation_order`, `last_assigned_date`, `is_active`) VALUES
+(1, 1, 1, '2026-12-25', 1),
+(2, 2, 2, '2026-12-28', 1);
+
 -- --------------------------------------------------------
 
 --
 -- Table structure for table `staff`
 --
 
-DROP TABLE IF EXISTS `staff`;
 CREATE TABLE `staff` (
   `staff_id` int(11) NOT NULL,
   `user_id` int(11) NOT NULL,
@@ -165,20 +218,40 @@ CREATE TABLE `staff` (
   `status` enum('active','inactive') DEFAULT 'active'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Dumping data for table `staff`
+--
+
+INSERT INTO `staff` (`staff_id`, `user_id`, `full_name`, `phone`, `staff_type`, `experience_level`, `years_experience`, `skills`, `photo`, `status`) VALUES
+(1, 2, 'Mohnish Menon', '01876543821', 'rj', 'senior', 8, 'High Communication Skills', NULL, 'active'),
+(2, 3, 'Manoj', '01976543822', 'rj', 'senior', 10, 'High Communication Skills', NULL, 'active'),
+(3, 4, 'Guna', '0123456765', 'technician', 'senior', 10, 'Expert in Sound Engineering', NULL, 'active');
+
 -- --------------------------------------------------------
 
 --
 -- Table structure for table `users`
 --
 
-DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
   `user_id` int(11) NOT NULL,
   `email` varchar(100) NOT NULL,
   `password_hash` varchar(255) NOT NULL,
   `role` enum('admin','producer','rj','technician') NOT NULL,
-  `created_at` datetime DEFAULT current_timestamp()
+  `created_at` datetime DEFAULT current_timestamp(),
+  `must_change_password` tinyint(1) NOT NULL DEFAULT 0,
+  `reset_requested_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `users`
+--
+
+INSERT INTO `users` (`user_id`, `email`, `password_hash`, `role`, `created_at`, `must_change_password`, `reset_requested_at`) VALUES
+(1, 'admin@radioTrack.local', '$2y$10$R5Jh0TSK6bGhx9owhCm5x.L1QlVDlKtJbp.oOpv0GBn1PABullVle', 'admin', '2026-12-22 12:11:25', 0, NULL),
+(2, 'mohnish2500@gmail.com', '$2y$10$9ojWVYv9v4EsZLwVvK0pfOmZy5gNyyWFDw5WBhuPNhEou0FptK16u', 'rj', '2026-12-24 01:15:54', 0, NULL),
+(3, 'manoj22@gmail.com', '$2y$10$KpRc.SSc2sdQzPO6l7XoZemaDnpFUWUQRoe98dPXBEye5eqRh.bwy', 'rj', '2026-12-24 02:24:07', 0, NULL),
+(4, 'guna10@gmail.com', '$2y$10$zHG39djSco66HeJtt5fpm.QeoFoO4Rpg3EErkhotTRo4a16a3RJmy', 'technician', '2026-12-24 11:57:25', 0, NULL);
 
 --
 -- Indexes for dumped tables
@@ -262,55 +335,55 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `guests`
 --
 ALTER TABLE `guests`
-  MODIFY `guest_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `guest_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `guest_availability`
 --
 ALTER TABLE `guest_availability`
-  MODIFY `guest_avail_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `guest_avail_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `interview_sessions`
 --
 ALTER TABLE `interview_sessions`
-  MODIFY `session_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `session_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `leave_requests`
 --
 ALTER TABLE `leave_requests`
-  MODIFY `leave_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `leave_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `prep_tasks`
 --
 ALTER TABLE `prep_tasks`
-  MODIFY `task_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `task_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT for table `rj_availability`
 --
 ALTER TABLE `rj_availability`
-  MODIFY `availability_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `availability_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `rotation_list`
 --
 ALTER TABLE `rotation_list`
-  MODIFY `rotation_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `rotation_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `staff`
 --
 ALTER TABLE `staff`
-  MODIFY `staff_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `staff_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- Constraints for dumped tables
