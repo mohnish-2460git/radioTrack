@@ -1,0 +1,3 @@
+# Medical certificates are private: no one can open them by URL.
+# They are served only through leave.php?mc=ID, which checks who is asking.
+Require all denied
