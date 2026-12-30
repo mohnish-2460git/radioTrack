@@ -368,7 +368,7 @@ unset($_SESSION['flash']);
 $pageTitle = 'Leave Requests';
 require __DIR__ . '/includes/header.php';
 ?>
-
+<link rel="stylesheet" href="style.css">
 <h1>Leave Requests</h1>
 
 <?php if ($flash): ?>

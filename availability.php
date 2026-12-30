@@ -259,7 +259,7 @@ unset($_SESSION['flash']);
 $pageTitle = 'RJ Availability';
 require __DIR__ . '/includes/header.php';
 ?>
-
+<link rel="stylesheet" href="style.css">
 <h1>RJ Availability</h1>
 <p class="hint">
     <?= $isAdmin

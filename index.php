@@ -1,273 +1,211 @@
 <?php
-declare(strict_types=1);
+require_once __DIR__ . '/includes/auth.php';   // public page: no require_login()
 
-require_once __DIR__ . '/includes/conn.php';
+date_default_timezone_set('Asia/Kuala_Lumpur');   // tip: move this line into includes/auth.php
 
-if (is_file(__DIR__ . '/includes/functions.php')) {
-    require_once __DIR__ . '/includes/functions.php';
-}
-if (is_file(__DIR__ . '/includes/auth.php')) {
-    require_once __DIR__ . '/includes/auth.php';
-}
+/**
+ * PRIVACY SWITCH. A celebrity may not want their appearance announced before the show.
+ * false = visitors only see the date and time of the next episode (guest stays secret).
+ * true  = the guest's name and achievement are shown too. Set this only with the guest's agreement.
+ */
+const SHOW_NEXT_GUEST_NAME = false;
 
-if (!function_exists('e')) {
-    function e(?string $value): string
-    {
-        return htmlspecialchars($value ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+/** Site artwork in assets/images/. Tries jpg, png, webp then svg, so adding a real photo replaces the placeholder. */
+function site_image(string $name): string
+{
+    foreach (['jpg', 'jpeg', 'png', 'webp', 'svg'] as $ext) {
+        if (is_file(__DIR__ . "/assets/images/{$name}.{$ext}")) {
+            return BASE_URL . "/assets/images/{$name}.{$ext}";
+        }
     }
-}
-
-if (!function_exists('current_user')) {
-    function current_user()
-    {
-        return $_SESSION['user'] ?? null;
-    }
-}
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+    return '';
 }
 
 /**
- * Resolve image path safely.
- * Checks uploads/photos/ first, then uploads/, then fallback.
+ * A photo uploaded through the admin pages. Only uploads/photos/ is ever looked at
+ * (basename() blocks "../" tricks), and a placeholder is used when there is no file.
  */
-function publicImage(?string $path, string $fallback = 'uploads/guest-placeholder.jpg'): string
+function photo_url(?string $file, string $placeholder): string
 {
-    $path = trim((string)$path);
-    if ($path !== '') {
-        $candidates = [
-            'uploads/photos/' . ltrim($path, '/'),
-            'uploads/mc/' . ltrim($path, '/'),
-            'uploads/' . ltrim($path, '/'),
-            $path,
-        ];
-        foreach ($candidates as $c) {
-            if (is_file(__DIR__ . '/' . ltrim($c, '/'))) {
-                return e($c);
-            }
-        }
+    $file = basename(trim((string)$file));
+    if ($file !== '' && is_file(__DIR__ . '/uploads/photos/' . $file)) {
+        return BASE_URL . '/uploads/photos/' . rawurlencode($file);
     }
-    return e($fallback);
+    return site_image($placeholder);
 }
 
-// 1. Past Guests
+$today = date('Y-m-d');
+
+/* ===================== Data (public columns only, never SELECT *) ===================== */
+
+// Past guests: only people who have actually been interviewed (a completed session)
 $pastGuests = [];
 try {
-    $sqlGuests = "
-        SELECT guest_name, photo, achievement
-        FROM guests
-        ORDER BY guest_id DESC
-        LIMIT 6
-    ";
-    $pastGuests = $pdo->query($sqlGuests)->fetchAll();
-} catch (Throwable $ex) {
-    $pastGuests = [];
+    $pastGuests = $pdo->query(
+        'SELECT g.guest_id, g.guest_name, g.achievement, g.photo, MAX(i.session_date) AS last_date
+         FROM guests g
+         JOIN interview_sessions i ON i.guest_id = g.guest_id AND i.status = "completed"
+         GROUP BY g.guest_id, g.guest_name, g.achievement, g.photo
+         ORDER BY last_date DESC
+         LIMIT 6'
+    )->fetchAll();
+} catch (PDOException $ex) {
+    error_log('Home: past guests failed: ' . $ex->getMessage());
 }
 
-// 2. Next Scheduled Interview
+// Next episode: date and time always, guest details only if the privacy switch allows it
 $nextInterview = null;
 try {
-    $sqlNext = "
-        SELECT g.guest_name, g.achievement, s.session_date, s.start_time
-        FROM interview_sessions s
-        INNER JOIN guests g ON g.guest_id = s.guest_id
-        WHERE s.status = 'scheduled'
-        ORDER BY s.session_date ASC, s.start_time ASC
-        LIMIT 1
-    ";
-    $nextInterview = $pdo->query($sqlNext)->fetch() ?: null;
-} catch (Throwable $ex) {
-    $nextInterview = null;
+    $cols = SHOW_NEXT_GUEST_NAME ? 'g.guest_name, g.achievement,' : '';
+    $stmt = $pdo->prepare(
+        "SELECT {$cols} s.session_date, s.start_time
+         FROM interview_sessions s
+         JOIN guests g ON g.guest_id = s.guest_id
+         WHERE s.status = 'scheduled' AND s.session_date >= ?
+         ORDER BY s.session_date ASC, s.start_time ASC
+         LIMIT 1"
+    );
+    $stmt->execute([$today]);
+    $nextInterview = $stmt->fetch() ?: null;
+} catch (PDOException $ex) {
+    error_log('Home: next interview failed: ' . $ex->getMessage());
 }
 
-// 3. Active RJs
+// Active RJs
 $rjs = [];
 try {
-    $sqlRjs = "
-        SELECT full_name, experience_level, years_experience, skills, photo
-        FROM staff
-        WHERE staff_type = 'rj'
-          AND status = 'active'
-        ORDER BY staff_id ASC
-    ";
-    $rjs = $pdo->query($sqlRjs)->fetchAll();
-} catch (Throwable $ex) {
-    $rjs = [];
+    $rjs = $pdo->query(
+        'SELECT full_name, experience_level, years_experience, skills, photo
+         FROM staff
+         WHERE staff_type = "rj" AND status = "active"
+         ORDER BY full_name ASC'
+    )->fetchAll();
+} catch (PDOException $ex) {
+    error_log('Home: RJs failed: ' . $ex->getMessage());
 }
 
-$hasHeader = is_file(__DIR__ . '/includes/header.php');
-$hasFooter = is_file(__DIR__ . '/includes/footer.php');
+// Optional sample audio: the section only appears when the files exist
+$audioFile  = is_file(__DIR__ . '/assets/audio/sample.mp3') ? BASE_URL . '/assets/audio/sample.mp3' : '';
+$transcript = is_file(__DIR__ . '/assets/audio/sample.txt') ? trim((string)file_get_contents(__DIR__ . '/assets/audio/sample.txt')) : '';
 
-if ($hasHeader) {
-    $pageTitle = 'radioTrack — Weekly Interview Show';
-    require_once __DIR__ . '/includes/header.php';
-} else {
-    ?>
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>radioTrack — Weekly Interview Show</title>
-        <link rel="stylesheet" href="style.css">
-    </head>
-    <body>
-    <header class="site-header">
-        <div class="container header-inner">
-            <a href="index.php" class="brand">
-                <img src="uploads/logo.png" alt="radioTrack station logo">
-                <span>radioTrack</span>
-            </a>
-            <a href="login.php" class="btn">Staff Login</a>
-        </div>
-    </header>
-    <?php
-}
+$bodyClass = 'public-home';          // switches on the home page styles in style.css
+$pageTitle = 'Weekly Interview Show';
+require __DIR__ . '/includes/header.php';
 ?>
 
-<div class="public-home">
-<main>
-    <!-- HERO -->
-    <section class="hero" aria-labelledby="hero-heading">
-        <div class="container hero-grid">
-            <div>
-                <p class="tagline">Weekly Interview Show</p>
-                <h1 id="hero-heading">Voices That Inspire — Live Every Week on radioTrack</h1>
-                <p style="margin-top: 1rem; color: var(--text-muted); max-width: 55ch;">
-                    Tune in for candid conversations with high-profile guests, hosted by our experienced RJs.
-                </p>
-            </div>
-            <div class="hero-banner">
-                <img src="<?= publicImage('banner.jpg', 'uploads/banner.jpg') ?>" alt="Radio studio microphone and mixing console during a live interview">
-            </div>
+<!-- HERO -->
+ <link rel="stylesheet" href="style.css">
+<section class="hero" aria-labelledby="hero-heading">
+    <div class="hero-grid">
+        <div>
+            <p class="tagline">Weekly Interview Show</p>
+            <h1 id="hero-heading">Voices That Inspire — Live Every Week on radioTrack</h1>
+            <p>Tune in for candid conversations with high-profile guests, hosted by our experienced RJs.</p>
         </div>
-    </section>
+        <div class="hero-banner">
+            <img src="<?= e(site_image('banner')) ?>" alt="Radio studio microphone ready for a live interview" width="1280" height="720">
+        </div>
+    </div>
+</section>
 
-    <!-- ABOUT THE SHOW -->
-    <section aria-labelledby="about-heading">
-        <div class="container">
-            <h2 id="about-heading" class="section-title">About the Show</h2>
-            <div class="card">
-                <p>
-                    Our weekly interview show brings you face-to-face with high-profile guests from music, film, and culture.
-                    Each episode is hosted by experienced RJs who dig deep into the stories behind the spotlight.
-                    Join us every week for unfiltered conversations and exclusive performances.
-                </p>
-            </div>
-        </div>
-    </section>
+<!-- ABOUT THE SHOW -->
+<section aria-labelledby="about-heading">
+    <h2 id="about-heading" class="section-title">About the Show</h2>
+    <div class="card">
+        <p>
+            Our weekly interview show brings you face-to-face with high-profile guests from music, film and culture.
+            Each episode is hosted by experienced RJs who dig deep into the stories behind the spotlight.
+            Join us every week for unfiltered conversations.
+        </p>
+    </div>
+</section>
 
-    <!-- NEXT INTERVIEW -->
-    <?php if ($nextInterview !== null): ?>
-    <section aria-labelledby="next-heading" style="padding-top: 0;">
-        <div class="container">
-            <div class="next-interview">
-                <div>
-                    <h2 id="next-heading" style="font-size: 1.25rem; margin-bottom: 0.25rem;">Next Interview</h2>
-                    <p>
-                        Upcoming guest: <strong><?= e($nextInterview['guest_name'] ?? '') ?></strong>
-                        — <?= e($nextInterview['achievement'] ?? '') ?>
-                    </p>
-                </div>
-                <div>
-                    <strong>
-                        <?= e(date('l, F j, Y', strtotime((string)($nextInterview['session_date'] ?? 'now')))) ?>
-                        at <?= e(date('g:i A', strtotime((string)($nextInterview['start_time'] ?? 'now')))) ?>
-                    </strong>
-                </div>
-            </div>
+<!-- NEXT EPISODE -->
+<?php if ($nextInterview !== null): ?>
+<section aria-labelledby="next-heading">
+    <div class="next-interview">
+        <div>
+            <h2 id="next-heading">Next Episode</h2>
+            <?php if (SHOW_NEXT_GUEST_NAME && isset($nextInterview['guest_name'])): ?>
+                <p>Upcoming guest: <strong><?= e($nextInterview['guest_name']) ?></strong>, <?= e($nextInterview['achievement']) ?></p>
+            <?php else: ?>
+                <p>Our next guest will be announced soon. Stay tuned!</p>
+            <?php endif; ?>
         </div>
-    </section>
+        <div>
+            <strong>
+                <?= e(date('l, j F Y', strtotime($nextInterview['session_date']))) ?>
+                at <?= e(date('g:i A', strtotime($nextInterview['start_time']))) ?>
+            </strong>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
+
+<!-- LISTEN -->
+<?php if ($audioFile !== ''): ?>
+<section aria-labelledby="listen-heading">
+    <h2 id="listen-heading" class="section-title">Listen</h2>
+    <div class="card">
+        <p>A short clip from one of our past interviews.</p>
+        <audio controls preload="none">
+            <source src="<?= e($audioFile) ?>" type="audio/mpeg">
+            Your browser does not support audio playback. <a href="<?= e($audioFile) ?>">Download the clip</a>.
+        </audio>
+        <?php if ($transcript !== ''): ?>
+            <details>
+                <summary>Read the transcript</summary>
+                <p><?= nl2br(e($transcript)) ?></p>
+            </details>
+        <?php endif; ?>
+    </div>
+</section>
+<?php endif; ?>
+
+<!-- PAST GUESTS -->
+<section aria-labelledby="guests-heading">
+    <h2 id="guests-heading" class="section-title">Past Guests</h2>
+
+    <?php if ($pastGuests): ?>
+        <div class="grid-cards">
+            <?php foreach ($pastGuests as $g): ?>
+                <article class="guest-card">
+                    <img class="card-img" src="<?= e(photo_url($g['photo'], 'guest-placeholder')) ?>"
+                         alt="Photo of <?= e($g['guest_name']) ?>" loading="lazy" width="400" height="300">
+                    <div class="card-body">
+                        <span class="badge">Featured Guest</span>
+                        <h3><?= e($g['guest_name']) ?></h3>
+                        <?php if ($g['achievement'] !== ''): ?><p><?= e($g['achievement']) ?></p><?php endif; ?>
+                    </div>
+                </article>
+            <?php endforeach; ?>
+        </div>
+    <?php else: ?>
+        <p>Our first guests will appear here after their interviews have aired.</p>
     <?php endif; ?>
+</section>
 
-    <!-- PAST GUESTS -->
-    <section aria-labelledby="guests-heading">
-        <div class="container">
-            <h2 id="guests-heading" class="section-title">Past Guests</h2>
+<!-- MEET THE RJs -->
+<section aria-labelledby="rjs-heading">
+    <h2 id="rjs-heading" class="section-title">Meet the RJs</h2>
 
-            <?php if (count($pastGuests) > 0): ?>
-                <div class="grid-cards">
-                    <?php foreach ($pastGuests as $guest): ?>
-                        <?php
-                        // Hardcode filenames so they match your uploads/photos/ folder
-                        $name = trim((string)($guest['guest_name'] ?? ''));
-                        $photoFile = $guest['photo'] ?? '';
-
-                        if (strcasecmp($name, 'Nani') === 0) {
-                            $photoFile = 'nani.jpg';
-                        } elseif (strcasecmp($name, 'AK') === 0) {
-                            $photoFile = 'ak.jpg';
-                        }
-                        ?>
-                        <article class="guest-card">
-                            <img
-                                class="card-img"
-                                src="<?= publicImage($photoFile) ?>"
-                                alt="Photo of <?= e($name ?: 'Guest') ?>"
-                                loading="lazy"
-                            >
-                            <div class="card-body">
-                                <span class="badge">Featured Guest</span>
-                                <h3><?= e($name) ?></h3>
-                                <p><?= e($guest['achievement'] ?? '') ?></p>
-                            </div>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
-            <?php else: ?>
-                <p style="color: var(--text-muted);">No past guests to display yet.</p>
-            <?php endif; ?>
+    <?php if ($rjs): ?>
+        <div class="grid-cards">
+            <?php foreach ($rjs as $rj): ?>
+                <article class="rj-card">
+                    <img class="card-img" src="<?= e(photo_url($rj['photo'], 'rj-placeholder')) ?>"
+                         alt="Photo of RJ <?= e($rj['full_name']) ?>" loading="lazy" width="400" height="300">
+                    <div class="card-body">
+                        <span class="badge"><?= e(ucfirst($rj['experience_level'])) ?> &middot; <?= (int)$rj['years_experience'] ?> yrs experience</span>
+                        <h3><?= e($rj['full_name']) ?></h3>
+                        <?php if ($rj['skills'] !== ''): ?><p><strong>Skills:</strong> <?= e($rj['skills']) ?></p><?php endif; ?>
+                    </div>
+                </article>
+            <?php endforeach; ?>
         </div>
-    </section>
+    <?php else: ?>
+        <p>RJ profiles are being updated.</p>
+    <?php endif; ?>
+</section>
 
-    <!-- MEET THE RJs -->
-    <section aria-labelledby="rjs-heading">
-        <div class="container">
-            <h2 id="rjs-heading" class="section-title">Meet the RJs</h2>
-
-            <?php if (count($rjs) > 0): ?>
-                <div class="grid-cards">
-                    <?php foreach ($rjs as $rj): ?>
-                        <article class="rj-card">
-                            <img
-                                class="card-img"
-                                src="<?= publicImage($rj['photo'] ?? null, 'uploads/rj-placeholder.jpg') ?>"
-                                alt="Photo of RJ <?= e($rj['full_name'] ?? '') ?>"
-                                loading="lazy"
-                            >
-                            <div class="card-body">
-                                <span class="badge">
-                                    <?= e(ucfirst($rj['experience_level'] ?? 'RJ')) ?> • 
-                                    <?= (int)($rj['years_experience'] ?? 0) ?> yrs experience
-                                </span>
-                                <h3><?= e($rj['full_name'] ?? '') ?></h3>
-                                <p><strong>Skills:</strong> <?= e($rj['skills'] ?? '') ?></p>
-                            </div>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
-            <?php else: ?>
-                <p style="color: var(--text-muted);">RJ profiles are currently being updated.</p>
-            <?php endif; ?>
-        </div>
-    </section>
-</main>
-</div>
-
-<?php
-if ($hasFooter) {
-    require_once __DIR__ . '/includes/footer.php';
-} else {
-    ?>
-    <footer class="site-footer">
-        <div class="container footer-inner">
-            <div><strong>radioTrack</strong> — Weekly Interview Show</div>
-            <div>Contact: <a href="mailto:hello@radiotrack.local">hello@radiotrack.local</a></div>
-            <div>&copy; <?= date('Y') ?> radioTrack. All rights reserved.</div>
-        </div>
-    </footer>
-    </body>
-    </html>
-    <?php
-}
+<?php require __DIR__ . '/includes/footer.php'; ?>

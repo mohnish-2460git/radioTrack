@@ -45,6 +45,7 @@ require __DIR__ . '/includes/header.php';
 ?>
 
 <section class="auth-card">
+    <link rel="stylesheet" href="style.css">
     <h1>Forgot Password</h1>
 
     <?php if ($sent): ?>

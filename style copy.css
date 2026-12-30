@@ -1,0 +1,433 @@
+/* ============================================================
+   radioTrack — Bright Creative Theme (Full-width Dashboard + Public)
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --bg: #f4f7fb;
+    --surface: #ffffff;
+    --surface-alt: #eef2f9;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #dbeafe;
+    --coral: #ff6b4a;
+    --coral-hover: #e55335;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --border: #dbe2ef;
+    --radius: 14px;
+    --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    --shadow-hover: 0 12px 28px rgba(37, 99, 235, 0.14);
+    --max-width: 1240px;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 1rem;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+img {
+    max-width: 100%;
+    display: block;
+    height: auto;
+}
+
+a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s;
+}
+
+a:hover {
+    color: var(--accent-hover);
+}
+
+/* Make main & containers wide and centered */
+main,
+.container,
+.wrapper,
+.content {
+    width: min(100% - 3rem, var(--max-width));
+    margin-inline: auto;
+}
+
+main {
+    flex: 1;
+    padding: 2rem 0;
+}
+
+/* ============================================================
+   HEADER & NAVIGATION
+   ============================================================ */
+
+header,
+.site-header {
+    background: #ffffff;
+    border-bottom: 2px solid var(--border);
+    padding: 0.85rem 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    width: 100%;
+    box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    width: min(100% - 3rem, var(--max-width));
+    margin-inline: auto;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-weight: 800;
+    font-size: 1.3rem;
+    color: var(--text);
+}
+
+header ul,
+nav ul,
+.nav ul,
+ul.nav,
+ul.menu {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+}
+
+header ul li a,
+nav ul li a,
+.nav ul li a {
+    display: inline-block;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.92rem;
+    transition: all 0.2s ease;
+}
+
+header ul li a:hover,
+nav ul li a:hover {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* ============================================================
+   DASHBOARD / INTERNAL PAGE LISTS & SECTIONS
+   ============================================================ */
+
+main h1,
+main h2,
+main h3 {
+    color: var(--text);
+    font-weight: 800;
+    margin-bottom: 0.75rem;
+}
+
+main h1 {
+    font-size: 2rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--border);
+}
+
+main h2 {
+    font-size: 1.4rem;
+    margin-top: 1.5rem;
+    padding-left: 0.75rem;
+    border-left: 4px solid var(--coral);
+}
+
+main p {
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+}
+
+/* Turn dashboard overview bullet lists into bright card grid */
+main ul {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1rem 0 2rem;
+    padding: 0;
+}
+
+main ul li {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    box-shadow: var(--shadow);
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+main ul li:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--accent);
+}
+
+/* ============================================================
+   BUTTONS & FORMS
+   ============================================================ */
+
+button,
+input[type="submit"],
+input[type="button"],
+.btn,
+a.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1.1rem;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+    background: linear-gradient(135deg, var(--accent), #3b82f6);
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s;
+    text-decoration: none;
+}
+
+button:hover,
+input[type="submit"]:hover,
+.btn:hover {
+    background: linear-gradient(135deg, var(--accent-hover), var(--accent));
+    transform: translateY(-1px);
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="date"],
+input[type="time"],
+input[type="number"],
+select,
+textarea {
+    font-family: inherit;
+    font-size: 0.92rem;
+    padding: 0.5rem 0.85rem;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+}
+
+form,
+.filter-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.9rem 1.2rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+/* ============================================================
+   TABLES
+   ============================================================ */
+
+table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--surface);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    margin: 1rem 0 2rem;
+    border: 1px solid var(--border);
+}
+
+thead,
+table tr:first-child th {
+    background: linear-gradient(135deg, #eff6ff, #e0f2fe);
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.88rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+th,
+td {
+    padding: 0.85rem 1rem;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.94rem;
+}
+
+tbody tr:hover {
+    background-color: #f8fbff;
+}
+
+/* ============================================================
+   PUBLIC HOME PAGE SCOPED
+   ============================================================ */
+
+.public-home .hero {
+    padding: 3.5rem 2rem;
+    margin: 1rem auto 2rem;
+    border-radius: 24px;
+    background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 45%, #fff1ee 100%);
+    border: 1px solid #cbd5e1;
+    box-shadow: var(--shadow);
+}
+
+.public-home .hero-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 2.5rem;
+    align-items: center;
+}
+
+.public-home .hero h1 {
+    border-bottom: none;
+    font-size: clamp(2rem, 4vw, 3rem);
+}
+
+.public-home .tagline {
+    display: inline-block;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    color: var(--coral);
+    background: #fff1ee;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-weight: 800;
+    margin-bottom: 0.85rem;
+}
+
+.public-home .hero-banner {
+    border-radius: 18px;
+    overflow: hidden;
+    border: 3px solid #ffffff;
+    box-shadow: 0 12px 30px rgba(37, 99, 235, 0.15);
+}
+
+.public-home .hero-banner img {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.public-home .section-title {
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin-bottom: 1.5rem;
+    padding-left: 0.9rem;
+    border-left: 5px solid var(--coral);
+}
+
+.public-home .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+}
+
+.public-home .next-interview {
+    background: linear-gradient(90deg, #eff6ff 0%, #fff1ee 100%);
+    border: 1.5px solid #bfdbfe;
+    border-radius: 16px;
+    padding: 1.5rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.public-home .grid-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+}
+
+.public-home .guest-card,
+.public-home .rj-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow);
+}
+
+.public-home .card-img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.public-home .card-body {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+
+footer,
+.site-footer {
+    background: #ffffff;
+    border-top: 2px solid var(--border);
+    padding: 1.5rem;
+    margin-top: 3rem;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    width: 100%;
+}

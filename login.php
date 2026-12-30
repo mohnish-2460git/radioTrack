@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $pageTitle = 'Login';
 require __DIR__ . '/includes/header.php';
 ?>
-
+<link rel="stylesheet" href="style.css">
 <section class="auth-card">
     <h1>Staff Login</h1>
 

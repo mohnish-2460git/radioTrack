@@ -83,7 +83,7 @@ $isThisWeek = $weekStart === (new DateTime($today))->modify('-' . ((int)date('N'
 $pageTitle = 'Weekly Schedule';
 require __DIR__ . '/includes/header.php';
 ?>
-
+<link rel="stylesheet" href="style.css">
 <h1>Weekly Schedule</h1>
 
 <nav class="week-nav" aria-label="Choose week">

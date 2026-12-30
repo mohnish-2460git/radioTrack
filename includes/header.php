@@ -7,18 +7,17 @@ $current   = basename($_SERVER['SCRIPT_NAME']);
 
 // [label, file, roles allowed to see the link]
 $menu = [
-    ['Dashboard',      'dashboard.php',            ['admin', 'producer', 'rj', 'technician']],
-    ['Schedule',       'calendar.php',             ['admin', 'producer', 'rj', 'technician']],
-    ['Interviews',     'interview_scheduling.php', ['admin', 'producer']],
-    ['Guests',         'guests.php',               ['admin', 'producer']],
-    ['Preparation',    'preparation.php',          ['admin', 'producer', 'rj']],
-    ['Availability',   'availability.php',         ['admin', 'rj']],
-    ['Leave',          'leave.php',                ['admin', 'rj', 'technician']],
-    ['Staff',          'staff.php',                ['admin']],
-    ['Reports',        'reports.php',              ['admin']],
-    ['Profile',        'profile.php',              ['admin', 'producer', 'rj', 'technician']],
+    ['Dashboard',    'dashboard.php',            ['admin', 'producer', 'rj', 'technician']],
+    ['Schedule',     'calendar.php',             ['admin', 'producer', 'rj', 'technician']],
+    ['Interviews',   'interview_scheduling.php', ['admin', 'producer']],
+    ['Guests',       'guests.php',               ['admin', 'producer']],
+    ['Preparation',  'preparation.php',          ['admin', 'producer', 'rj']],
+    ['Availability', 'availability.php',         ['admin', 'rj']],
+    ['Leave',        'leave.php',                ['admin', 'rj', 'technician']],
+    ['Staff',        'staff.php',                ['admin']],
+    ['Reports',      'reports.php',              ['admin']],
 ];
-$showNav=$user && !$forced;   // hide menu until password is changed
+$showNav = $user && !$forced;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -26,29 +25,39 @@ $showNav=$user && !$forced;   // hide menu until password is changed
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($pageTitle) ?> | RadioTrack</title>
+    <script>document.documentElement.classList.add('js');</script>
     <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/style.css">
 </head>
-<body>
-<header class="site-header">
+<body class="<?= e($bodyClass ?? '') ?>">
+<a class="skip-link" href="#main">Skip to main content</a>
 
-    <?php if ($user && !$forced): ?>
-    <nav class="main-nav" aria-label="Main navigation">
-        <ul>
-            <?php foreach ($menu as [$label, $file, $roles]): ?>
-                <?php if (has_role(...$roles)): ?>
-                    <li>
-                        <a href="<?= BASE_URL ?>/<?= e($file) ?>"
-                           <?= $current === $file ? 'aria-current="page" class="active"' : '' ?>>
-                            <?= e($label) ?>
-                        </a>
-                    </li>
-                <?php endif; ?>
-            <?php endforeach; ?>
-        </ul>
-    </nav>
+<header class="site-header">
+    <a class="brand" href="<?= BASE_URL ?>/<?= $user ? 'dashboard.php' : 'login.php' ?>">
+        <span class="on-air" aria-hidden="true"></span>RadioTrack
+    </a>
+
+    <?php if ($showNav): ?>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
+            <span class="nav-toggle-icon" aria-hidden="true">&#9776;</span> Menu
+        </button>
+
+        <nav id="main-nav" class="main-nav" aria-label="Main navigation">
+            <ul>
+                <?php foreach ($menu as [$label, $file, $roles]): ?>
+                    <?php if (has_role(...$roles)): ?>
+                        <li>
+                            <a href="<?= BASE_URL ?>/<?= e($file) ?>"
+                               <?= $current === $file ? 'class="active" aria-current="page"' : '' ?>>
+                                <?= e($label) ?>
+                            </a>
+                        </li>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </ul>
+        </nav>
     <?php endif; ?>
 
- <div class="user-box">
+    <div class="user-box">
         <?php if ($user): ?>
             <?php if ($forced): ?>
                 <span class="user-name"><?= e($user['full_name']) ?></span>
@@ -63,7 +72,11 @@ $showNav=$user && !$forced;   // hide menu until password is changed
             </form>
         <?php elseif ($current !== 'login.php'): ?>
             <a class="user-name" href="<?= BASE_URL ?>/login.php">Staff Login</a>
+        <?php else : ?>
+              <a class="user-name" href="<?= BASE_URL ?>/index.php">Main Page</a>
         <?php endif; ?>
+         
     </div>
 </header>
-<main class="container">
+
+<main id="main" class="container">

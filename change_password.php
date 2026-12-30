@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $pageTitle = 'Change Password';
 require __DIR__ . '/includes/header.php';
 ?>
-
+    <link rel="stylesheet" href="style.css">
 <section class="auth-card">
     <h1>Change Password</h1>
 

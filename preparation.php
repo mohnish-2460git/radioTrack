@@ -255,7 +255,7 @@ unset($_SESSION['flash']);
 $pageTitle = 'Interview Preparation';
 require __DIR__ . '/includes/header.php';
 ?>
-
+<link rel="stylesheet" href="style.css">
 <h1>Interview Preparation</h1>
 
 <?php if ($flash): ?>

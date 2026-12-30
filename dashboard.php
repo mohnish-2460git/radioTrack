@@ -143,7 +143,7 @@ if (($isRj || $isTech) && $myStaffId !== null) {
 $pageTitle = 'Dashboard';
 require __DIR__ . '/includes/header.php';
 ?>
-
+<link rel="stylesheet" href="style.css">
 <h1>Dashboard</h1>
 <p>
     Welcome, <?= e($user['full_name']) ?>.

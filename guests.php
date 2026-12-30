@@ -431,7 +431,7 @@ require __DIR__ . '/includes/header.php';
 ?>
 
 <h1>Guest Management</h1>
-
+<link rel="stylesheet" href="style.css">
 <?php if ($flash): ?>
     <div class="alert alert-<?= e($flash['type']) ?>" role="<?= $flash['type'] === 'error' ? 'alert' : 'status' ?>">
         <?= e($flash['msg']) ?>

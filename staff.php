@@ -4,6 +4,55 @@ require_role('admin');
 
 const STAFF_TYPES = ['rj', 'technician'];
 const LEVELS      = ['junior', 'senior', 'expert'];
+const PHOTO_DIR       = __DIR__ . '/uploads/photos/';
+const PHOTO_MAX_BYTES = 2 * 1024 * 1024;   // 2 MB
+
+/**
+ * Validate and store an uploaded photo. Returns the new file name, or null if none was
+ * uploaded or it was rejected (the reason is added to $errors).
+ */
+function save_photo(array $file, array &$errors): ?string
+{
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        $errors[] = 'The photo could not be uploaded.';
+        return null;
+    }
+    if ($file['size'] > PHOTO_MAX_BYTES) {
+        $errors[] = 'The photo must be 2 MB or smaller.';
+        return null;
+    }
+
+    // Check the real file content, not the name or the browser's claim
+    $mime    = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+    if (!isset($allowed[$mime]) || @getimagesize($file['tmp_name']) === false) {
+        $errors[] = 'The photo must be a JPG, PNG or WebP image.';
+        return null;
+    }
+
+    if (!is_dir(PHOTO_DIR)) {
+        mkdir(PHOTO_DIR, 0755, true);
+    }
+    $name = bin2hex(random_bytes(16)) . '.' . $allowed[$mime];   // random name: no clashes, no user-chosen paths
+    if (!move_uploaded_file($file['tmp_name'], PHOTO_DIR . $name)) {
+        $errors[] = 'The photo could not be saved.';
+        return null;
+    }
+    return $name;
+}
+
+function remove_photo(?string $name): void
+{
+    if ($name) {
+        $path = PHOTO_DIR . basename($name);   // basename blocks "../" tricks
+        if (is_file($path)) {
+            unlink($path);
+        }
+    }
+}
 
 /* ---------- Helpers ---------- */
 
@@ -77,17 +126,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'skills'           => trim($_POST['skills'] ?? ''),
             'in_rotation'      => !empty($_POST['in_rotation']) ? 1 : 0,
         ];
-        $formId = $staffId;
-        $userId = 0;
+        $formId   = $staffId;
+        $userId   = 0;
+        $oldPhoto = '';
 
         if ($staffId > 0) {
-            $stmt = $pdo->prepare('SELECT user_id FROM staff WHERE staff_id = ?');
+            $stmt = $pdo->prepare('SELECT user_id, photo FROM staff WHERE staff_id = ?');
             $stmt->execute([$staffId]);
-            $userId = (int)$stmt->fetchColumn();
+            $oldRow   = $stmt->fetch();
+            $userId   = (int)($oldRow['user_id'] ?? 0);
+            $oldPhoto = (string)($oldRow['photo'] ?? '');
             if ($userId === 0) {
                 $errors[] = 'Staff member not found.';
             }
         }
+        $form['photo'] = $oldPhoto;   // shown again if the form has to be redisplayed
 
         // Server-side validation
         if ($form['full_name'] === '' || mb_strlen($form['full_name']) > 100) {
@@ -121,6 +174,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
+        // Handle the photo only once everything else is valid (avoids orphan files)
+        $newPhoto    = null;
+        $removePhoto = !empty($_POST['remove_photo']);
+        if (!$errors) {
+            $newPhoto = save_photo($_FILES['photo'] ?? ['error' => UPLOAD_ERR_NO_FILE], $errors);
+        }
+        $photoToStore = $newPhoto ?? ($removePhoto ? '' : $oldPhoto);
+
         if (!$errors) {
             try {
                 $pdo->beginTransaction();
@@ -135,10 +196,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $newUserId = (int)$pdo->lastInsertId();
 
                     $pdo->prepare(
-                        'INSERT INTO staff (user_id, full_name, phone, staff_type, experience_level, years_experience, skills, status)
-                         VALUES (?, ?, ?, ?, ?, ?, ?, "active")'
+                        'INSERT INTO staff (user_id, full_name, phone, staff_type, experience_level, years_experience, skills, photo, status)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, "active")'
                     )->execute([$newUserId, $form['full_name'], $form['phone'], $form['staff_type'],
-                                $form['experience_level'], (int)$form['years_experience'], $form['skills']]);
+                                $form['experience_level'], (int)$form['years_experience'], $form['skills'], $photoToStore]);
                     $newStaffId = (int)$pdo->lastInsertId();
 
                     sync_rotation($pdo, $newStaffId, $form['staff_type'], (bool)$form['in_rotation']);
@@ -152,19 +213,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     $pdo->prepare(
                         'UPDATE staff SET full_name = ?, phone = ?, staff_type = ?, experience_level = ?,
-                                          years_experience = ?, skills = ?
+                                          years_experience = ?, skills = ?, photo = ?
                          WHERE staff_id = ?'
                     )->execute([$form['full_name'], $form['phone'], $form['staff_type'], $form['experience_level'],
-                                (int)$form['years_experience'], $form['skills'], $staffId]);
+                                (int)$form['years_experience'], $form['skills'], $photoToStore, $staffId]);
 
                     sync_rotation($pdo, $staffId, $form['staff_type'], (bool)$form['in_rotation']);
                     $pdo->commit();
 
+                    if ($photoToStore !== $oldPhoto) {
+                        remove_photo($oldPhoto);          // replaced or removed: delete the old file
+                    }
                     flash('success', "{$form['full_name']} was updated.");
                 }
                 redirect('staff.php');
             } catch (PDOException $ex) {
                 $pdo->rollBack();
+                remove_photo($newPhoto);
                 error_log('Staff save failed: ' . $ex->getMessage());
                 $errors[] = 'Could not save. Please try again.';
             }
@@ -205,7 +270,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     /* ----- Delete (only if the person has no history) ----- */
     elseif ($action === 'delete') {
-        $stmt = $pdo->prepare('SELECT user_id, full_name FROM staff WHERE staff_id = ?');
+        $stmt = $pdo->prepare('SELECT user_id, full_name, photo FROM staff WHERE staff_id = ?');
         $stmt->execute([$staffId]);
         $row = $stmt->fetch();
 
@@ -217,6 +282,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare('DELETE FROM staff WHERE staff_id = ?')->execute([$staffId]);
                 $pdo->prepare('DELETE FROM users WHERE user_id = ?')->execute([$row['user_id']]);
                 $pdo->commit();
+                remove_photo($row['photo'] ?? '');
                 flash('success', "{$row['full_name']} was deleted.");
             } catch (PDOException $ex) {
                 $pdo->rollBack();
@@ -241,11 +307,11 @@ if ($form !== null) {                                  // save failed validation
 } elseif (($_GET['action'] ?? '') === 'add') {         // blank "add" form
     $showForm = true;
     $form = ['full_name' => '', 'email' => '', 'phone' => '', 'staff_type' => 'rj',
-             'experience_level' => 'junior', 'years_experience' => '0', 'skills' => '', 'in_rotation' => 1];
+             'experience_level' => 'junior', 'years_experience' => '0', 'skills' => '', 'photo' => '', 'in_rotation' => 1];
 } elseif (isset($_GET['edit'])) {                      // edit form loaded from the database
     $formId = (int)$_GET['edit'];
     $stmt = $pdo->prepare(
-        'SELECT s.full_name, u.email, s.phone, s.staff_type, s.experience_level, s.years_experience, s.skills,
+        'SELECT s.full_name, u.email, s.phone, s.staff_type, s.experience_level, s.years_experience, s.skills, s.photo,
                 COALESCE((SELECT r.is_active FROM rotation_list r WHERE r.staff_id = s.staff_id), 0) AS in_rotation
          FROM staff s JOIN users u ON u.user_id = s.user_id
          WHERE s.staff_id = ?'
@@ -270,7 +336,7 @@ if (!$showForm) {
     $fType   = $_GET['type'] ?? '';
     $fStatus = $_GET['status'] ?? '';
 
-    $sql = 'SELECT s.staff_id, s.full_name, s.phone, s.staff_type, s.experience_level, s.years_experience,
+    $sql = 'SELECT s.staff_id, s.photo, s.full_name, s.phone, s.staff_type, s.experience_level, s.years_experience,
                    s.status, u.email, u.must_change_password, u.reset_requested_at, r.is_active AS in_rotation
             FROM staff s
             JOIN users u ON u.user_id = s.user_id
@@ -305,7 +371,7 @@ unset($_SESSION['flash']);
 $pageTitle = 'Staff Management';
 require __DIR__ . '/includes/header.php';
 ?>
-
+<link rel="stylesheet" href="style.css">
 <h1>Staff Management</h1>
 
 
@@ -333,7 +399,7 @@ require __DIR__ . '/includes/header.php';
 <section class="card">
     <h2><?= $formId > 0 ? 'Edit Staff' : 'Add Staff' ?></h2>
 
-    <form method="post" action="staff.php" novalidate>
+    <form method="post" action="staff.php" enctype="multipart/form-data" novalidate>
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="save">
         <input type="hidden" name="staff_id" value="<?= (int)$formId ?>">
@@ -368,6 +434,15 @@ require __DIR__ . '/includes/header.php';
 
         <label for="skills">Skills</label>
         <input type="text" id="skills" name="skills" maxlength="255" value="<?= e($form['skills']) ?>">
+
+        <label for="photo">Photo (JPG, PNG or WebP, up to 2 MB)</label>
+        <?php if (!empty($form['photo'])): ?>
+            <img class="avatar" src="<?= BASE_URL ?>/uploads/photos/<?= e($form['photo']) ?>"
+                 alt="Current photo of <?= e($form['full_name']) ?>" width="96" height="96">
+            <label class="checkbox"><input type="checkbox" name="remove_photo" value="1"> Remove this photo</label>
+        <?php endif; ?>
+        <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp">
+        <small>RJ photos appear on the public home page. Only upload a photo the person has agreed to share.</small>
 
         <label class="checkbox">
             <input type="checkbox" name="in_rotation" value="1" <?= !empty($form['in_rotation']) ? 'checked' : '' ?>>
@@ -433,6 +508,9 @@ require __DIR__ . '/includes/header.php';
     <?php foreach ($rows as $r): ?>
         <tr>
             <td>
+                <?php if (!empty($r['photo'])): ?>
+                    <img class="avatar" src="<?= BASE_URL ?>/uploads/photos/<?= e($r['photo']) ?>" alt="" width="40" height="40">
+                <?php endif; ?>
                 <?= e($r['full_name']) ?>
                 <?php if ($r['must_change_password']): ?><br><small>(has not changed temporary password)</small><?php endif; ?>
                 <?php if ($r['reset_requested_at']): ?><br><small><strong>Password reset requested</strong> (<?= e($r['reset_requested_at']) ?>)</small><?php endif; ?>
